@@ -1,0 +1,62 @@
+MSFS Flight Launcher - Changelog
+================================
+
+v1.3  (security and reliability update)
+----
+Launcher (.bat)
+* Airport codes, the aircraft name and the "which one?" number are checked
+  before use. Typed text can no longer be run as a command.
+* Only known setting names are read from FlightLauncher.ini, so the file
+  can't change other variables such as PATH.
+* Windows tools (robocopy, tasklist, choice, PowerShell...) are called by
+  their full path.
+* Removing airports: storage is now brought up to date and checked for a
+  full copy every time before anything is deleted. Before, an existing but
+  incomplete storage folder was enough.
+* Refuses to run if Community and storage are the same folder, one is inside
+  the other, or one is a whole drive. Before, this could delete the only
+  copy of an airport.
+* Programs must be .exe files, and the MSFS shortcut a .lnk, .url or .exe,
+  given as one full path (no wildcards).
+* Program names are passed to the "already running?" check as plain data, so
+  an unusual file name can't change what PowerShell runs.
+* The hidden PowerShell helper that waited for MSFS to close is gone. A
+  visible, minimized "waiting for MSFS to close" window does the same job.
+  PowerShell is no longer started with -ExecutionPolicy Bypass.
+
+Setup tool (.exe)
+* Won't save settings the launcher would refuse (same or nested folders,
+  whole drives, keywords with symbols, non-.exe programs, wrong shortcut
+  type) and says what to fix.
+* Shortcuts dropped on the program list are read with the Windows shortcut
+  API instead of through WScript.Shell scripting.
+* The settings file is written to a temporary file first and then swapped
+  in, so it can't be left half-written.
+* Company, copyright and version details added to the .exe.
+
+Build
+* The .exe is now built reproducibly: the same source gives a byte-identical
+  file. BUILD.txt explains how to rebuild and compare it. SHA256SUMS.txt
+  lists the checksums of the released files.
+v1.2
+----
+* New "Start MSFS" section on the Settings tab: pick the shortcut you start
+  the sim with (desktop, Start menu, Steam or the .exe). "Find shortcut"
+  looks for it on your desktop and in the Start menu.
+* When everything is ready, the launcher asks you to press any key, starts
+  MSFS from your shortcut and closes.
+* With airport removal on, a window now pops up after you close MSFS to take
+  the flight's airports back out of Community.
+* Version number shown in the setup tool.
+
+v1.1
+----
+* New Settings tab: turn airports, aircraft apps and programs on or off.
+* Remove this flight's airports from Community when you're done. They stay
+  in your storage folder. Optional: also remove airports that were already
+  in Community (copied to storage first).
+* "Remove last flight's airports now" button in the setup tool.
+
+v1.0
+----
+* First release.

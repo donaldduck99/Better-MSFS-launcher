@@ -1,0 +1,75 @@
+name: Release build
+
+# Builds the setup tool on a GitHub-hosted Windows runner and, once the
+# SignPath settings exist, submits it to SignPath Foundation for code signing.
+# Each signing request must be approved by hand in SignPath.
+#
+# Settings to add after SignPath accepts the project (repo Settings ->
+# Secrets and variables -> Actions):
+#   variable SIGNPATH_ORGANIZATION_ID
+#   variable SIGNPATH_PROJECT_SLUG
+#   variable SIGNPATH_SIGNING_POLICY_SLUG
+#   secret   SIGNPATH_API_TOKEN
+# Until they exist the workflow still builds and uploads the unsigned .exe.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  # Pull requests that touch the setup tool get a test build. They are never signed.
+  pull_request:
+    paths: ["src/**", ".github/workflows/release.yml"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and sign
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.423" # the SDK whose compiler build.ps1 expects
+
+      - name: Build the setup tool
+        shell: powershell
+        run: ./src/build.ps1 -OutDir out
+
+      - name: Upload unsigned build
+        id: upload-unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: out/MSFS Flight Launcher Setup.exe
+          if-no-files-found: error
+
+      - name: Submit signing request to SignPath
+        if: github.event_name != 'pull_request' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Upload signed build
+        if: github.event_name != 'pull_request' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: signed/
+          if-no-files-found: error

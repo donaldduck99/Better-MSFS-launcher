@@ -1,0 +1,105 @@
+MSFS Flight Launcher v1.3 - Building and checking the setup tool
+================================================================
+
+"MSFS Flight Launcher Setup.exe" is built from the files in the source
+folder, and nothing else:
+
+  source\Setup.cs        all of the setup tool's code (one C# file)
+  source\app.manifest    Windows manifest: runs as the normal user
+                         (asInvoker, no administrator rights), DPI aware
+  source\icon.ico        the program icon
+  source\build.ps1       the build script
+
+"MSFS Flight Launcher.bat" is not built; it is a plain text script you can
+read in Notepad.
+
+The build is reproducible: the same source files, compiled with the same
+compiler version, give a byte-for-byte identical .exe. So you can rebuild
+it yourself and check that the released .exe matches the source.
+
+
+WHAT YOU NEED
+-------------
+  * Windows 10 or 11 with .NET Framework 4.8 (built into Windows).
+  * .NET SDK 8.0.423 (free from Microsoft). Its C# compiler is used with the
+    /deterministic option. Another SDK version also builds, but its
+    compiler may give a slightly different file, so the checksum may not
+    match.
+  * No NuGet packages and no other downloads.
+
+
+HOW TO BUILD
+------------
+Open PowerShell in the source folder and run:
+
+    powershell -ExecutionPolicy Bypass -File .\build.ps1 -OutDir .\rebuilt
+
+The script compiles Setup.cs against the .NET Framework assemblies in
+%WINDIR%\Microsoft.NET\Framework64\v4.0.30319 and prints the compiler
+version, the checksums of the inputs and the SHA-256 of the result.
+(-ExecutionPolicy Bypass is only needed because the script isn't signed;
+read build.ps1 first if you like, it's short.)
+
+The .exe is always called "MSFS Flight Launcher Setup.exe", because the
+compiler stores the file name inside it. Without -OutDir, it is written to a folder called package next to the
+source folder (used when making a release).
+
+-Legacy builds with the older csc.exe that comes with Windows, if you don't
+have the .NET SDK. That compiler can't build reproducibly, so the checksum
+will differ every time, but the program is the same.
+
+
+HOW TO CHECK THE RELEASE
+------------------------
+  1. Check the downloaded files against SHA256SUMS.txt:
+
+         Get-FileHash ".\MSFS Flight Launcher Setup.exe"
+         Get-FileHash ".\MSFS Flight Launcher.bat"
+
+  2. Rebuild from source (above). The SHA256 it prints should be the same as
+     the one for "MSFS Flight Launcher Setup.exe" in SHA256SUMS.txt.
+
+Release build of v1.3:
+  Compiler   Roslyn csc 4.11.0-3.25569.22 (3fb752d4), .NET SDK 8.0.423
+  Options    /deterministic /optimize+ /debug- /langversion:5 /platform:anycpu
+             /target:winexe /define:RELEASE
+  Framework  .NET Framework 4.8 reference assemblies from Windows
+             (System.Windows.Forms.dll 4.8.10001.0)
+  Checksums  see SHA256SUMS.txt
+
+
+WHAT THE PROGRAMS DO
+--------------------
+Setup tool (.exe):
+  * Reads and writes FlightLauncher.ini in its own folder.
+  * Reads MSFS's UserCfg.opt (only when you press Auto-detect) to find your
+    Community folder.
+  * Looks for MSFS shortcuts on your desktop and Start menu (only when you
+    press Find shortcut), and reads where .lnk shortcuts point.
+  * Starts "MSFS Flight Launcher.bat" when you press "Save & Launch flight"
+    or "Remove last flight's airports now".
+
+Launcher (.bat):
+  * Reads FlightLauncher.ini; writes LastFlight.txt in its own folder.
+  * Copies airport folders from your storage folder into Community, and,
+    when you ask, removes them from Community again after checking that
+    storage has a full copy.
+  * Starts the programs, aircraft apps and MSFS shortcut you chose.
+  * Uses Windows' own robocopy, tasklist, choice, timeout and PowerShell
+    (only to check whether a program is running, and whether it has a
+    window).
+  * After starting MSFS, leaves a visible, minimized window that waits for
+    MSFS to close and then offers to remove the flight's airports.
+
+Neither needs administrator rights, connects to the internet, changes the
+registry, or sets itself to start with Windows.
+
+
+ANTIVIRUS WARNINGS
+------------------
+The .exe is not code-signed, and some antivirus products flag new, unsigned
+programs based on machine-learning scores rather than anything found in
+the file. If yours does, you can:
+  * read the source and rebuild the .exe as above;
+  * report a false positive to your antivirus vendor (Microsoft:
+    https://www.microsoft.com/wdsi/filesubmission).

@@ -1,0 +1,16 @@
+# Build output and release zips (published as GitHub releases, not committed)
+*.exe
+*.zip
+out/
+signed/
+
+# Per-user files the launcher creates next to itself
+FlightLauncher.ini
+LastFlight.txt
+*.tmp
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

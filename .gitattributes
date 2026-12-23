@@ -1,0 +1,4 @@
+# Keep the launcher's files byte-for-byte as committed, so the checksums in
+# package/SHA256SUMS.txt stay valid and the .bat keeps its Windows (CRLF) line endings.
+src/** -text
+package/** -text
